@@ -352,26 +352,30 @@ class BookingService
 
     public function expireStaleBookingsForCourtDate(?int $courtId = null, ?string $isoDate = null): int
     {
-        $query = Booking::shouldExpire();
+        return DB::transaction(function () use ($courtId, $isoDate): int {
+            $query = Booking::shouldExpire();
 
-        if ($courtId !== null) {
-            $query->where('court_id', $courtId);
-        }
-        if ($isoDate !== null) {
-            $query->whereDate('date', $isoDate);
-        }
+            if ($courtId !== null) {
+                $query->where('court_id', $courtId);
+            }
+            if ($isoDate !== null) {
+                $query->whereDate('date', $isoDate);
+            }
 
-        $expiredBookings = $query->get();
-        if ($expiredBookings->isEmpty()) {
-            return 0;
-        }
+            $expiredBookings = $query->lockForUpdate()->with('user')->get();
+            foreach ($expiredBookings as $booking) {
+                $booking->update(['status' => Booking::STATUS_EXPIRED]);
+                $booking->slots()->delete();
+                $booking->user?->notify(new ArenaNotification(
+                    'Pemesanan Kedaluwarsa',
+                    "Batas waktu pembayaran untuk {$booking->code} telah berakhir dan slot sudah dilepas.",
+                    'booking',
+                    route('player.workspace', ['status' => 'expired'])
+                ));
+            }
 
-        $ids = $expiredBookings->pluck('id')->all();
-
-        Booking::whereIn('id', $ids)->update(['status' => Booking::STATUS_EXPIRED]);
-        BookingSlot::whereIn('booking_id', $ids)->delete();
-
-        return count($ids);
+            return $expiredBookings->count();
+        });
     }
 
     private function generateUniqueCode(): string

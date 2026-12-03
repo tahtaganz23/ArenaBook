@@ -59,4 +59,13 @@ class BookingPolicy
             && $user->isPlayer()
             && $booking->canBeReviewed();
     }
+
+    public function verifyPayment(User $user, Booking $booking): bool
+    {
+        $booking->loadMissing('court.venue');
+
+        return $user->isOwner()
+            && $booking->court?->venue?->owner_id === $user->id
+            && $booking->status === Booking::STATUS_PAID;
+    }
 }

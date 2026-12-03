@@ -150,6 +150,9 @@ class Venue extends Model
             if (str_starts_with($this->photo, 'images/')) {
                 return asset($this->photo);
             }
+            if (str_starts_with($this->photo, 'venues/')) {
+                return route('venues.photo', $this);
+            }
 
             return Storage::disk('public')->url($this->photo);
         }
