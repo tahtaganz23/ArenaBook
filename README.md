@@ -99,7 +99,7 @@ ArenaBook menyediakan alur terpadu untuk:
 | **Build Tool** | [Vite 7](https://vite.dev) | Pengembangan dan kompilasi aset frontend |
 | **Package Manager** | Composer & NPM | Dependensi PHP dan JavaScript |
 | **Pengujian** | PHPUnit melalui Laravel Test Runner | Unit test dan feature test |
-| **Version Control** | Git & GitHub | Repository proyek: [tahtaganz23/sawitpromax](https://github.com/tahtaganz23/sawitpromax) |
+| **Version Control** | Git & GitHub | Repository proyek: [tahtaganz23/ArenaBook](https://github.com/tahtaganz23/ArenaBook) |
 
 ---
 
@@ -169,8 +169,8 @@ ArenaBook/
 Jalankan perintah berikut di PowerShell:
 
 ```powershell
-git clone https://github.com/tahtaganz23/sawitpromax.git
-Set-Location sawitpromax
+git clone https://github.com/tahtaganz23/ArenaBook.git
+Set-Location ArenaBook
 ```
 
 #### 2. Install Dependensi PHP & Siapkan Environment
