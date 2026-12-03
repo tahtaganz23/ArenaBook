@@ -5,7 +5,10 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DemoAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\Player\WorkspaceController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SparringController;
 use App\Http\Controllers\SparringJoinRequestController;
 use App\Http\Controllers\VenueController;
@@ -47,7 +50,22 @@ Route::middleware(['auth', 'role'])->group(function (): void {
 
 // Pemesanan & Ajukan Sparring (Khusus Pemain)
 Route::middleware(['auth', 'role:player'])->group(function (): void {
+    Route::get('/player/workspace', [WorkspaceController::class, 'index'])->name('player.workspace');
+
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::get('/bookings/{booking}/receipt', [BookingController::class, 'receipt'])->name('bookings.receipt');
+    Route::post('/bookings/{booking}/payment', [PaymentController::class, 'store'])->name('bookings.payment.store');
+    Route::post('/bookings/{booking}/review', [ReviewController::class, 'store'])->name('bookings.reviews.store');
+
+    Route::post('/sparrings', [SparringController::class, 'store'])->name('sparrings.store');
+    Route::post('/sparrings/{sparring}/close', [SparringController::class, 'close'])->name('sparrings.close');
     Route::post('/sparrings/{sparring}/requests', [SparringJoinRequestController::class, 'store'])
         ->name('sparrings.requests.store');
+    Route::post('/sparring-requests/{sparringRequest}/respond', [SparringJoinRequestController::class, 'respond'])
+        ->name('sparring-requests.respond');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/payments/{payment}/proof', [PaymentController::class, 'showProof'])->name('payments.proof');
 });

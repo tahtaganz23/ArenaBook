@@ -5,12 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 class Payment extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_VERIFIED = 'verified';
+
     public const STATUS_REJECTED = 'rejected';
 
     protected $fillable = [
@@ -47,6 +48,6 @@ class Payment extends Model
 
     public function getProofUrlAttribute(): string
     {
-        return Storage::disk('public')->url($this->proof_path);
+        return route('payments.proof', $this);
     }
 }

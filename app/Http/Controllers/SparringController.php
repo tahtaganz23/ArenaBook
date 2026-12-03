@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CloseSparringRequest;
+use App\Http\Requests\StoreSparringRequest;
+use App\Models\Booking;
 use App\Models\Sparring;
 use App\Models\Sport;
 use App\Models\Venue;
+use App\Services\SparringService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -73,5 +78,34 @@ class SparringController extends Controller
             'recommended',
             'favSportName',
         ));
+    }
+
+    public function store(StoreSparringRequest $request, SparringService $sparringService): RedirectResponse
+    {
+        $data = $request->validated();
+        $booking = Booking::with(['court.sport', 'sparring'])->findOrFail($data['booking_id']);
+        $this->authorize('createSparring', $booking);
+
+        $sparringService->createSparring($request->user(), $booking, $data);
+
+        return redirect()
+            ->route('player.workspace', ['tab' => 'sparrings'])
+            ->with('success', 'Open Sparring berhasil dipublikasikan.');
+    }
+
+    public function close(CloseSparringRequest $request, Sparring $sparring, SparringService $sparringService): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $sparringService->closeSparring(
+            $request->user(),
+            $sparring,
+            $data['match_score'],
+            (int) $data['sportsmanship_rating']
+        );
+
+        return redirect()
+            ->route('player.workspace', ['tab' => 'sparrings'])
+            ->with('success', 'Hasil pertandingan tersimpan dan sparring ditutup.');
     }
 }

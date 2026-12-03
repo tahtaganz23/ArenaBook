@@ -32,7 +32,7 @@ class AuthAndProfileTest extends TestCase
             'password_confirmation' => 'password123',
         ]);
 
-        $response->assertRedirect(route('home'));
+        $response->assertRedirect(route('player.workspace'));
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', [
             'email' => 'andi@example.com',

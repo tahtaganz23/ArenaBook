@@ -7,6 +7,7 @@ use App\Models\BookingSlot;
 use App\Models\Court;
 use App\Models\OperatingHour;
 use App\Models\SlotBlock;
+use App\Models\Sparring;
 use App\Models\User;
 use App\Notifications\ArenaNotification;
 use Carbon\Carbon;
@@ -283,10 +284,70 @@ class BookingService
             'Pemesanan Dibuat',
             "Kode booking {$booking->code} berhasil dibuat. Unggah bukti transfer dalam 60 menit.",
             'booking',
-            route('home')
+            route('player.workspace')
         ));
 
         return $booking;
+    }
+
+    /**
+     * Batalkan pemesanan (FR-17, FR-27) dan bebaskan slot (BR-01).
+     */
+    public function cancelBooking(User $player, Booking $booking, ?string $reason = null): Booking
+    {
+        return DB::transaction(function () use ($player, $booking, $reason): Booking {
+            /** @var Booking $locked */
+            $locked = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $locked->load(['sparring.requests.user', 'user']);
+
+            if ($locked->user_id !== $player->id) {
+                throw ValidationException::withMessages([
+                    'booking' => 'Pemesanan ini bukan milik Anda.',
+                ]);
+            }
+
+            if (! in_array($locked->status, Booking::ACTIVE_STATUSES, true)) {
+                throw ValidationException::withMessages([
+                    'booking' => 'Pemesanan ini tidak dapat dibatalkan.',
+                ]);
+            }
+
+            if ($locked->status === Booking::STATUS_CONFIRMED && ! $locked->isCancellable()) {
+                throw ValidationException::withMessages([
+                    'booking' => 'Pemesanan terkonfirmasi hanya dapat dibatalkan paling lambat 3 jam sebelum jadwal main.',
+                ]);
+            }
+
+            $locked->update([
+                'status' => Booking::STATUS_CANCELLED,
+                'cancelled_at' => now(),
+                'cancel_reason' => $reason ?: 'Dibatalkan oleh pemain.',
+            ]);
+
+            BookingSlot::where('booking_id', $locked->id)->delete();
+
+            $sparring = $locked->sparring;
+            if ($sparring && in_array($sparring->status, [Sparring::STATUS_OPEN, Sparring::STATUS_MATCHED], true)) {
+                $sparring->update(['status' => Sparring::STATUS_CANCELLED]);
+
+                foreach ($sparring->requests as $request) {
+                    if ($request->user) {
+                        $request->user->notify(new ArenaNotification(
+                            'Sparring Dibatalkan',
+                            "Jadwal sparring {$sparring->team_name} dibatalkan karena pemesanan lapangan dibatalkan.",
+                            'sparring',
+                            route('sparrings.index')
+                        ));
+                    }
+                }
+            }
+
+            return $locked->fresh(['court.venue', 'sparring', 'payment']);
+        });
     }
 
     public function expireStaleBookingsForCourtDate(?int $courtId = null, ?string $isoDate = null): int
