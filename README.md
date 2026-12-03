@@ -1,132 +1,335 @@
-# ArenaBook
+# ArenaBook — Sistem Reservasi Lapangan Olahraga & Jadwal Open Sparring
 
-ArenaBook adalah aplikasi Laravel untuk reservasi lapangan olahraga dan pencarian lawan Open Sparring. Pemain dapat mencari venue dan slot, mengelola booking serta pembayaran, dan membuat jadwal sparring. Pemilik venue mengelola lapangan dan jadwal; admin meninjau venue, akun, dan postingan sparring.
+[![Laravel](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=flat&logo=laravel)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=flat&logo=php)](https://www.php.net)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.x-38BDF8?style=flat&logo=tailwindcss)](https://tailwindcss.com)
+[![Alpine.js](https://img.shields.io/badge/Alpine.js-3.x-8BC0D0?style=flat&logo=alpinedotjs)](https://alpinejs.dev)
+[![Vite](https://img.shields.io/badge/Vite-7.x-646CFF?style=flat&logo=vite)](https://vite.dev)
+[![Database](https://img.shields.io/badge/Database-MySQL%20%7C%20SQLite-4479A1?style=flat&logo=mysql)](https://www.mysql.com)
+[![Tests](https://img.shields.io/badge/Tests-PHPUnit-success?style=flat&logo=githubactions)](tests)
 
-## Teknologi
+---
 
-- PHP 8.4.1+
-- Laravel 13
-- Blade, Tailwind CSS v4, Alpine.js, dan Vite
-- MySQL atau SQLite, dikonfigurasi melalui `.env`
+## 1. Informasi Aplikasi
 
-## Menjalankan Secara Lokal
+**ArenaBook** adalah aplikasi web untuk mencari dan memesan lapangan olahraga serta mengatur jadwal Open Sparring. Pemain dapat melihat venue dan ketersediaan slot, mengirim bukti pembayaran, lalu mencari lawan bermain. Pemilik venue mengelola lapangan dan jadwal, sementara admin meninjau venue dan memoderasi aktivitas.
 
-1. Pasang dependency PHP dan buat konfigurasi lingkungan:
+### Latar Belakang & Tujuan
 
-   ```powershell
-   Copy-Item .env.example .env
-   composer install
-   php artisan key:generate
-   ```
+Pemesanan lapangan dan pencarian lawan sering dilakukan melalui percakapan yang terpisah-pisah. Informasi ketersediaan slot, harga, dan status pembayaran dapat sulit dilacak, sementara pemesanan pada waktu yang sama berisiko bentrok.
 
-2. Atur koneksi database di `.env`. Buat database kosong terlebih dahulu; nilai `DB_DATABASE` pada `.env.example` adalah contoh dan perlu disesuaikan dengan database lokal.
+ArenaBook menyediakan alur terpadu untuk:
 
-3. Migrasikan skema dan, bila diperlukan untuk demo lokal, isi data contoh:
+1. Menemukan venue, lapangan, harga, dan slot yang tersedia.
+2. Memesan slot dan mengurangi risiko pemesanan ganda.
+3. Mengirim serta memverifikasi bukti pembayaran.
+4. Membuat atau mengikuti jadwal Open Sparring.
+5. Mengelola venue, jadwal operasional, pembayaran, dan moderasi berdasarkan peran pengguna.
 
-   ```powershell
-   php artisan migrate --seed
-   ```
+### Sasaran Pengguna
 
-4. Pasang dependency frontend dan buat tautan untuk file pada disk publik:
+- **Pemain** yang ingin memesan lapangan atau mencari lawan sparring.
+- **Pemilik venue** yang mengelola venue, lapangan, jadwal, dan pembayaran.
+- **Admin** yang meninjau venue, mengelola status akun, dan memoderasi Open Sparring.
 
-   ```powershell
-   npm install
-   php artisan storage:link
-   npm run build
-   ```
+---
 
-5. Jalankan aplikasi:
+## 2. Fitur Utama Aplikasi
 
-   ```powershell
-   composer run dev
-   ```
+### A. Autentikasi, Profil & Notifikasi
 
-   Perintah tersebut menjalankan server Laravel, worker antrean, log, dan Vite. Untuk menjalankan proses terpisah, gunakan `php artisan serve` dan `npm run dev`.
+- Registrasi dan login pemain atau pemilik venue.
+- Pengelolaan profil dan notifikasi dalam aplikasi.
+- Hak akses dibedakan berdasarkan peran pemain, pemilik venue, dan admin.
 
-### Akun Demo Lokal
+### B. Pencarian Venue & Slot Lapangan
 
-`php artisan db:seed` membuat akun contoh untuk admin, pemilik venue, dan pemain. Dalam lingkungan `local` atau `testing`, tombol demo pada aplikasi dapat digunakan untuk beralih peran. Akun seed memakai password `password`; akun ini hanya untuk demo lokal dan tidak boleh digunakan di produksi.
+- Daftar serta detail venue dan lapangan olahraga.
+- Filter berdasarkan cabang olahraga, kota, tanggal, atau nama venue.
+- Informasi jam operasional, harga reguler, harga jam sibuk, dan ketersediaan slot.
+- Halaman publik untuk daftar venue dan jadwal Open Sparring.
 
-## Alur Penggunaan Sistem
+### C. Booking & Pembayaran
 
-### Pemain: booking dan pembayaran
+- Pemain memilih lapangan, tanggal, dan slot waktu untuk membuat booking.
+- Booking menahan slot selama batas waktu pembayaran 60 menit.
+- Transaksi database dan constraint unik pada `booking_slots` membantu mencegah double-booking.
+- Pemain mengunggah bukti pembayaran; pemilik venue memverifikasi atau menolak bukti tersebut.
+- Pemain dapat melihat receipt, membatalkan booking sesuai aturan, dan memberi ulasan setelah booking selesai.
 
-1. Daftar sebagai pemain atau masuk menggunakan akun pemain demo.
-2. Cari venue dengan filter olahraga, kota, tanggal, atau nama venue. Buka detail venue untuk melihat lapangan, harga, dan slot yang tersedia.
-3. Pilih lapangan, tanggal, dan slot waktu, lalu buat booking. Slot yang dipesan akan dikunci agar tidak dapat dipesan pemain lain.
-4. Unggah bukti pembayaran dalam waktu 60 menit. Booking menunggu verifikasi pemilik venue.
-5. Setelah pembayaran diverifikasi, booking menjadi terkonfirmasi. Pemain dapat melihat detail atau receipt booking; setelah jadwal selesai, pemain dapat memberikan ulasan. Jika bukti ditolak, ikuti alasan penolakan lalu kirim ulang bukti.
+### D. Open Sparring
 
-### Pemain: Open Sparring
+- Pemain dapat membuat Open Sparring dari booking yang telah terkonfirmasi.
+- Pemain lain dapat menelusuri jadwal dan mengajukan tim untuk menjadi lawan.
+- Pembuat sparring dapat menerima atau menolak permintaan.
+- Sparring terkait booking ditutup saat booking selesai.
 
-1. Buat Open Sparring dari booking yang sudah terkonfirmasi, lalu isi informasi seperti level permainan, jumlah pemain, dan pembagian biaya bila ada.
-2. Pemain lain dapat melihat sparring yang terbuka dan mengajukan timnya.
-3. Pembuat sparring menerima atau menolak permintaan. Setelah lawan diterima, sparring berstatus matched; setelah booking selesai, scheduler menutup sparring terkait.
+### E. Dasbor Pemilik Venue
 
-### Pemilik venue
+- Ringkasan booking, pendapatan, dan okupansi.
+- Pendaftaran serta pengelolaan venue dan lapangan.
+- Pengaturan jam operasional dan pemblokiran slot.
+- Verifikasi atau penolakan bukti pembayaran.
+
+### F. Panel Admin
+
+- Ringkasan aktivitas aplikasi.
+- Persetujuan atau penolakan pendaftaran venue.
+- Pengelolaan status aktif akun pengguna.
+- Moderasi Open Sparring.
+
+### G. Siklus Booking Otomatis
+
+- Booking yang belum dibayar kedaluwarsa setelah 60 menit.
+- Booking terkonfirmasi dapat ditandai selesai setelah waktu bermain berlalu.
+- Scheduler menutup sparring yang terkait booking selesai.
+
+---
+
+## 3. Teknologi yang Digunakan
+
+| Komponen | Teknologi | Keterangan |
+|---|---|---|
+| **Framework Backend** | [Laravel 13](https://laravel.com) | Routing, controller, Eloquent ORM, autentikasi, dan validasi |
+| **Bahasa Pemrograman** | [PHP 8.4+](https://www.php.net) | Versi lingkungan pengembangan yang digunakan untuk proyek |
+| **Basis Data** | MySQL atau SQLite | Dipilih dan dikonfigurasi melalui `.env` |
+| **Template Engine** | [Blade](https://laravel.com/docs/blade) | Template halaman dan komponen antarmuka |
+| **Styling** | [Tailwind CSS 4](https://tailwindcss.com) | Styling berbasis utility |
+| **Interaktivitas UI** | [Alpine.js 3](https://alpinejs.dev) | Interaksi antarmuka ringan |
+| **Build Tool** | [Vite 7](https://vite.dev) | Pengembangan dan kompilasi aset frontend |
+| **Package Manager** | Composer & NPM | Dependensi PHP dan JavaScript |
+| **Pengujian** | PHPUnit melalui Laravel Test Runner | Unit test dan feature test |
+| **Version Control** | Git & GitHub | Repository proyek: [tahtaganz23/sawitpromax](https://github.com/tahtaganz23/sawitpromax) |
+
+---
+
+## 4. Struktur Direktori Proyek
+
+Ringkasan struktur utama ArenaBook:
+
+```text
+ArenaBook/
+├── app/
+│   ├── Console/Commands/
+│   │   └── MaintainBookingLifecycle.php
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── Admin/
+│   │   │   ├── Owner/
+│   │   │   └── Player/
+│   │   ├── Middleware/
+│   │   └── Requests/
+│   ├── Models/                 # User, Venue, Court, Booking, Payment, Sparring, dll.
+│   ├── Notifications/          # Notifikasi database ArenaBook
+│   ├── Policies/               # Otorisasi berdasarkan peran dan kepemilikan
+│   └── Services/               # Aturan booking, pembayaran, venue, dan sparring
+├── bootstrap/
+│   └── app.php                 # Konfigurasi aplikasi dan middleware
+├── database/
+│   ├── factories/
+│   ├── migrations/             # Skema pengguna, venue, booking, pembayaran, dll.
+│   └── seeders/                # Data contoh untuk pengembangan/demo
+├── resources/
+│   ├── css/
+│   ├── js/
+│   └── views/
+│       ├── admin/
+│       ├── auth/
+│       ├── components/
+│       ├── layouts/
+│       ├── owner/
+│       ├── player/
+│       └── public/
+├── routes/
+│   ├── console.php             # Jadwal Laravel Scheduler
+│   └── web.php                 # Route aplikasi web
+├── tests/
+│   ├── Feature/                # Pengujian alur aplikasi dan otorisasi
+│   └── Unit/
+├── package.json
+└── composer.json
+```
+
+---
+
+## 5. Panduan Instalasi
+
+### Prasyarat Sistem
+
+- **PHP 8.4.1 atau lebih baru** dan ekstensi PHP yang dibutuhkan Laravel.
+- **Composer 2.x**.
+- **Node.js dan NPM**.
+- **MySQL** atau **SQLite**.
+- **Git**.
+
+### Langkah-Langkah Instalasi
+
+#### 1. Clone Repository
+
+Jalankan perintah berikut di PowerShell:
+
+```powershell
+git clone https://github.com/tahtaganz23/sawitpromax.git
+Set-Location sawitpromax
+```
+
+#### 2. Install Dependensi PHP & Siapkan Environment
+
+```powershell
+Copy-Item .env.example .env
+composer install
+php artisan key:generate
+```
+
+Jika file `.env` sudah tersedia, jangan menimpanya; periksa dan gunakan konfigurasi yang ada.
+
+#### 3. Konfigurasi Basis Data
+
+Buat database kosong, lalu sesuaikan koneksi pada `.env`. Contoh untuk MySQL:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=arenabook
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Jika menggunakan SQLite, pilih `DB_CONNECTION=sqlite` dan pastikan file database SQLite tersedia sesuai konfigurasi Laravel.
+
+#### 4. Migrasi & Data Demo
+
+Untuk instalasi lokal baru, buat tabel dan isi data contoh:
+
+```powershell
+php artisan migrate --seed
+```
+
+Seeder menyediakan akun demo, venue, lapangan, booking, dan data contoh lainnya. Jalankan seeder hanya pada database pengembangan atau demo.
+
+#### 5. Install Dependensi Frontend & Siapkan Storage
+
+```powershell
+npm install
+php artisan storage:link
+npm run build
+```
+
+---
+
+## 6. Menjalankan Aplikasi
+
+Untuk pengembangan lokal, jalankan server Laravel dan Vite pada terminal terpisah.
+
+**Terminal 1 — server Laravel:**
+
+```powershell
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+**Terminal 2 — Vite:**
+
+```powershell
+npm run dev
+```
+
+Buka aplikasi di **[http://127.0.0.1:8000](http://127.0.0.1:8000)**.
+
+> **Catatan Windows:** `composer run dev` menjalankan beberapa proses sekaligus, termasuk Laravel Pail. Jika perintah tersebut gagal karena ekstensi `pcntl` tidak tersedia, jalankan server Laravel dan Vite secara terpisah seperti di atas.
+
+---
+
+## 7. Akun Demo Lokal
+
+Setelah menjalankan seeder, akun contoh berikut dapat digunakan:
+
+| Peran | Email | Password |
+|---|---|---|
+| Pemain | `player1@arenabook.test` | `password` |
+| Pemilik Venue | `owner1@arenabook.test` | `password` |
+| Admin | `admin@arenabook.test` | `password` |
+
+Pada lingkungan `local` atau `testing`, gunakan tombol **Demo Pemain**, **Demo Pemilik Venue**, atau **Demo Admin** untuk berpindah peran tanpa login ulang. Kredensial ini hanya untuk demo lokal dan tidak boleh digunakan di produksi.
+
+---
+
+## 8. Alur Penggunaan Sistem
+
+### A. Pemain: Booking & Pembayaran
+
+1. Daftar sebagai pemain atau masuk dengan akun demo pemain.
+2. Cari venue berdasarkan olahraga, kota, tanggal, atau nama venue.
+3. Buka detail venue, pilih lapangan serta slot waktu yang tersedia, kemudian buat booking.
+4. Unggah bukti pembayaran dalam 60 menit. Booking menunggu verifikasi pemilik venue.
+5. Setelah pemilik memverifikasi pembayaran, booking menjadi terkonfirmasi. Pemain dapat melihat receipt dan, setelah jadwal selesai, memberi ulasan.
+6. Jika bukti pembayaran ditolak, baca alasannya lalu unggah bukti yang benar.
+
+### B. Pemain: Open Sparring
+
+1. Buat Open Sparring dari booking yang sudah terkonfirmasi.
+2. Isi level permainan, jumlah pemain, informasi tim, dan pembagian biaya bila diperlukan.
+3. Pemain lain melihat daftar sparring dan mengajukan timnya.
+4. Pembuat sparring menerima atau menolak pengajuan lawan.
+
+### C. Pemilik Venue
 
 1. Daftar atau masuk sebagai pemilik venue.
-2. Daftarkan venue dan lapangan, lalu atur jam operasional. Venue baru menunggu persetujuan admin sebelum ditampilkan sebagai venue yang disetujui.
-3. Dari dasbor pemilik, pantau booking dan pendapatan, ubah jam operasional, serta blokir slot yang tidak tersedia.
-4. Buka tab verifikasi pembayaran untuk menerima atau menolak bukti transfer pemain. Keputusan ini memperbarui status booking dan memberi notifikasi kepada pemain.
+2. Daftarkan venue dan lapangan, lalu atur jam operasional. Venue baru menunggu persetujuan admin.
+3. Kelola jadwal, blokir slot yang tidak tersedia, serta pantau booking dan laporan.
+4. Tinjau bukti pembayaran pemain dan setujui atau tolak dengan alasan.
 
-### Admin
+### D. Admin
 
-1. Masuk sebagai admin untuk melihat ringkasan aktivitas.
-2. Tinjau venue yang menunggu persetujuan dan setujui atau tolak pengajuan.
-3. Kelola status akun pengguna dan moderasi posting Open Sparring sesuai kebutuhan.
+1. Masuk ke panel admin untuk melihat ringkasan aktivitas.
+2. Tinjau pengajuan venue dan setujui atau tolak.
+3. Kelola status akun pengguna dan moderasi posting Open Sparring.
 
-### Mencoba alur demo
+---
 
-Gunakan tombol **Demo Pemain**, **Demo Pemilik Venue**, dan **Demo Admin** untuk berpindah peran tanpa login ulang. Tombol ini hanya tersedia pada lingkungan `local` atau `testing`. Untuk mencoba alur pembayaran, unggah file JPG/PNG sungguhan berukuran maksimal 2 MB; sebagian data pembayaran seed dapat merujuk ke file bukti contoh yang tidak tersedia.
+## 9. Pengujian Otomatis
 
-## Fitur
+Jalankan seluruh unit test dan feature test dengan:
 
-- **Publik:** daftar dan detail venue, filter olahraga/kota, jadwal slot, dan daftar Open Sparring.
-- **Autentikasi dan profil:** registrasi pemain atau pemilik, pengelolaan profil, serta notifikasi.
-- **Workspace pemain:** booking, unggah bukti pembayaran, pembatalan sesuai aturan, receipt, ulasan, dan pembuatan atau pengajuan Open Sparring.
-- **Dasbor pemilik:** laporan booking, pendapatan dan okupansi; pendaftaran serta pengelolaan venue/lapangan; jam operasional; blokir slot; dan verifikasi pembayaran.
-- **Panel admin:** statistik, persetujuan venue, pengelolaan status akun, dan moderasi Open Sparring.
-- **Siklus booking otomatis:** booking yang belum dibayar kedaluwarsa setelah 60 menit; booking terkonfirmasi diselesaikan setelah jadwal berakhir dan sparring terkait ditutup.
+```powershell
+php artisan test
+```
 
-Data aplikasi disimpan dan diakses melalui database Laravel/Eloquent. Seeder hanya menyediakan data contoh untuk pengembangan dan demo.
+Pengujian feature mencakup autentikasi dan profil, halaman publik dan booking, workspace pemain, serta dasbor pemilik dan admin.
 
-## File dan Keamanan
+Pemeriksaan tambahan:
 
-- Bukti pembayaran dan foto venue disimpan pada disk `private`, lalu disajikan melalui endpoint yang memeriksa hak akses.
-- Endpoint file mengirim header `X-Content-Type-Options: nosniff`.
-- Operasi booking menggunakan transaksi database dan constraint unik pada `booking_slots` untuk mencegah slot dipesan ganda.
-- Aksi pemilik dan admin dilindungi middleware peran, Form Request, dan Policy.
-- `storage:link` menautkan file pada disk `public` untuk aset seperti avatar; bukti pembayaran dan foto venue privat tidak disajikan lewat tautan publik.
+```powershell
+npm run build
+vendor\bin\pint --test
+```
 
-## Scheduler
+---
 
-Jalankan scheduler worker saat pengembangan menggunakan terminal terpisah:
+## 10. Scheduler, Penyimpanan & Keamanan
+
+### Laravel Scheduler
+
+Untuk menjalankan tugas pemeliharaan booking selama pengembangan, buka terminal terpisah:
 
 ```powershell
 php artisan schedule:work
 ```
 
-Scheduler menjalankan `arenabook:maintain-bookings` setiap menit dan mencegah eksekusi yang tumpang tindih. Di produksi, aktifkan Laravel Scheduler pada host sesuai dokumentasi deployment Laravel.
+Scheduler menjalankan `arenabook:maintain-bookings` setiap menit dan mencegah eksekusi yang tumpang tindih. Di produksi, konfigurasi Laravel Scheduler pada host sesuai dokumentasi Laravel.
 
-## Perintah Pengembangan
+### Penyimpanan & Kontrol Keamanan
 
-| Perintah | Kegunaan |
-| --- | --- |
-| `composer run dev` | Menjalankan server, queue worker, log, dan Vite |
-| `php artisan migrate --seed` | Menjalankan migrasi dan seeder |
-| `php artisan test` | Menjalankan unit dan feature tests |
-| `npm run build` | Membuat aset frontend produksi |
-| `vendor\bin\pint --test` | Memeriksa format kode PHP |
-| `php artisan schedule:work` | Menjalankan scheduler worker |
+- Bukti pembayaran dan foto venue disimpan pada disk `private`, menggunakan nama file acak, dan disajikan melalui endpoint yang memeriksa hak akses.
+- Endpoint penyajian file mengirim header `X-Content-Type-Options: nosniff`.
+- Bukti pembayaran divalidasi sebagai JPG/PNG dengan batas ukuran 2 MB.
+- Form web memakai proteksi CSRF dan validasi request dilakukan di sisi server.
+- Workspace dilindungi autentikasi, middleware peran, dan Policy sesuai kepemilikan resource.
+- Constraint unik pada `booking_slots` membantu mencegah slot yang sama dipesan lebih dari sekali.
+- `storage:link` digunakan untuk file pada disk `public`; bukti pembayaran dan foto venue privat tidak disajikan melalui tautan publik.
 
-## Struktur Utama
+---
 
-- `app/Models` — model dan relasi Eloquent.
-- `app/Http/Controllers` dan `app/Http/Requests` — alur HTTP dan validasi request.
-- `app/Policies` — otorisasi berbasis kepemilikan dan peran.
-- `app/Services` — aturan bisnis booking, pembayaran, manajemen venue, dan siklus jadwal.
-- `app/Notifications` — notifikasi database ArenaBook.
-- `resources/views` — halaman Blade.
-- `routes/web.php` dan `routes/console.php` — rute aplikasi dan jadwal Artisan.
-- `tests/Feature` — pengujian alur aplikasi.
+## 11. Lisensi
+
+ArenaBook menggunakan lisensi [MIT](LICENSE).
