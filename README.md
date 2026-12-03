@@ -1,58 +1,99 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ArenaBook
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+ArenaBook adalah aplikasi Laravel untuk reservasi lapangan olahraga dan pencarian lawan Open Sparring. Pemain dapat mencari venue dan slot, mengelola booking serta pembayaran, dan membuat jadwal sparring. Pemilik venue mengelola lapangan dan jadwal; admin meninjau venue, akun, dan postingan sparring.
 
-## About Laravel
+## Teknologi
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.4.1+
+- Laravel 13
+- Blade, Tailwind CSS v4, Alpine.js, dan Vite
+- MySQL atau SQLite, dikonfigurasi melalui `.env`
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Menjalankan Secara Lokal
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. Pasang dependency PHP dan buat konfigurasi lingkungan:
 
-## Learning Laravel
+   ```powershell
+   Copy-Item .env.example .env
+   composer install
+   php artisan key:generate
+   ```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+2. Atur koneksi database di `.env`. Buat database kosong terlebih dahulu; nilai `DB_DATABASE` pada `.env.example` adalah contoh dan perlu disesuaikan dengan database lokal.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+3. Migrasikan skema dan, bila diperlukan untuk demo lokal, isi data contoh:
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+   ```powershell
+   php artisan migrate --seed
+   ```
 
-## Agentic Development
+4. Pasang dependency frontend dan buat tautan untuk file pada disk publik:
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+   ```powershell
+   npm install
+   php artisan storage:link
+   npm run build
+   ```
 
-```bash
-composer require laravel/boost --dev
+5. Jalankan aplikasi:
 
-php artisan boost:install
+   ```powershell
+   composer run dev
+   ```
+
+   Perintah tersebut menjalankan server Laravel, worker antrean, log, dan Vite. Untuk menjalankan proses terpisah, gunakan `php artisan serve` dan `npm run dev`.
+
+### Akun Demo Lokal
+
+`php artisan db:seed` membuat akun contoh untuk admin, pemilik venue, dan pemain. Dalam lingkungan `local` atau `testing`, tombol demo pada aplikasi dapat digunakan untuk beralih peran. Akun seed memakai password `password`; akun ini hanya untuk demo lokal dan tidak boleh digunakan di produksi.
+
+## Fitur
+
+- **Publik:** daftar dan detail venue, filter olahraga/kota, jadwal slot, dan daftar Open Sparring.
+- **Autentikasi dan profil:** registrasi pemain atau pemilik, pengelolaan profil, serta notifikasi.
+- **Workspace pemain:** booking, unggah bukti pembayaran, pembatalan sesuai aturan, receipt, ulasan, dan pembuatan atau pengajuan Open Sparring.
+- **Dasbor pemilik:** laporan booking, pendapatan dan okupansi; pendaftaran serta pengelolaan venue/lapangan; jam operasional; blokir slot; dan verifikasi pembayaran.
+- **Panel admin:** statistik, persetujuan venue, pengelolaan status akun, dan moderasi Open Sparring.
+- **Siklus booking otomatis:** booking yang belum dibayar kedaluwarsa setelah 60 menit; booking terkonfirmasi diselesaikan setelah jadwal berakhir dan sparring terkait ditutup.
+
+Data aplikasi disimpan dan diakses melalui database Laravel/Eloquent. Seeder hanya menyediakan data contoh untuk pengembangan dan demo.
+
+## File dan Keamanan
+
+- Bukti pembayaran dan foto venue disimpan pada disk `private`, lalu disajikan melalui endpoint yang memeriksa hak akses.
+- Endpoint file mengirim header `X-Content-Type-Options: nosniff`.
+- Operasi booking menggunakan transaksi database dan constraint unik pada `booking_slots` untuk mencegah slot dipesan ganda.
+- Aksi pemilik dan admin dilindungi middleware peran, Form Request, dan Policy.
+- `storage:link` menautkan file pada disk `public` untuk aset seperti avatar; bukti pembayaran dan foto venue privat tidak disajikan lewat tautan publik.
+
+## Scheduler
+
+Jalankan scheduler worker saat pengembangan menggunakan terminal terpisah:
+
+```powershell
+php artisan schedule:work
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Scheduler menjalankan `arenabook:maintain-bookings` setiap menit dan mencegah eksekusi yang tumpang tindih. Di produksi, aktifkan Laravel Scheduler pada host sesuai dokumentasi deployment Laravel.
 
-## Contributing
+## Perintah Pengembangan
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Perintah | Kegunaan |
+| --- | --- |
+| `composer run dev` | Menjalankan server, queue worker, log, dan Vite |
+| `php artisan migrate --seed` | Menjalankan migrasi dan seeder |
+| `php artisan test` | Menjalankan unit dan feature tests |
+| `npm run build` | Membuat aset frontend produksi |
+| `vendor\bin\pint --test` | Memeriksa format kode PHP |
+| `php artisan schedule:work` | Menjalankan scheduler worker |
 
-## Code of Conduct
+## Struktur Utama
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- `app/Models` — model dan relasi Eloquent.
+- `app/Http/Controllers` dan `app/Http/Requests` — alur HTTP dan validasi request.
+- `app/Policies` — otorisasi berbasis kepemilikan dan peran.
+- `app/Services` — aturan bisnis booking, pembayaran, manajemen venue, dan siklus jadwal.
+- `app/Notifications` — notifikasi database ArenaBook.
+- `resources/views` — halaman Blade.
+- `routes/web.php` dan `routes/console.php` — rute aplikasi dan jadwal Artisan.
+- `tests/Feature` — pengujian alur aplikasi.
