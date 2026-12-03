@@ -47,6 +47,39 @@ ArenaBook adalah aplikasi Laravel untuk reservasi lapangan olahraga dan pencaria
 
 `php artisan db:seed` membuat akun contoh untuk admin, pemilik venue, dan pemain. Dalam lingkungan `local` atau `testing`, tombol demo pada aplikasi dapat digunakan untuk beralih peran. Akun seed memakai password `password`; akun ini hanya untuk demo lokal dan tidak boleh digunakan di produksi.
 
+## Alur Penggunaan Sistem
+
+### Pemain: booking dan pembayaran
+
+1. Daftar sebagai pemain atau masuk menggunakan akun pemain demo.
+2. Cari venue dengan filter olahraga, kota, tanggal, atau nama venue. Buka detail venue untuk melihat lapangan, harga, dan slot yang tersedia.
+3. Pilih lapangan, tanggal, dan slot waktu, lalu buat booking. Slot yang dipesan akan dikunci agar tidak dapat dipesan pemain lain.
+4. Unggah bukti pembayaran dalam waktu 60 menit. Booking menunggu verifikasi pemilik venue.
+5. Setelah pembayaran diverifikasi, booking menjadi terkonfirmasi. Pemain dapat melihat detail atau receipt booking; setelah jadwal selesai, pemain dapat memberikan ulasan. Jika bukti ditolak, ikuti alasan penolakan lalu kirim ulang bukti.
+
+### Pemain: Open Sparring
+
+1. Buat Open Sparring dari booking yang sudah terkonfirmasi, lalu isi informasi seperti level permainan, jumlah pemain, dan pembagian biaya bila ada.
+2. Pemain lain dapat melihat sparring yang terbuka dan mengajukan timnya.
+3. Pembuat sparring menerima atau menolak permintaan. Setelah lawan diterima, sparring berstatus matched; setelah booking selesai, scheduler menutup sparring terkait.
+
+### Pemilik venue
+
+1. Daftar atau masuk sebagai pemilik venue.
+2. Daftarkan venue dan lapangan, lalu atur jam operasional. Venue baru menunggu persetujuan admin sebelum ditampilkan sebagai venue yang disetujui.
+3. Dari dasbor pemilik, pantau booking dan pendapatan, ubah jam operasional, serta blokir slot yang tidak tersedia.
+4. Buka tab verifikasi pembayaran untuk menerima atau menolak bukti transfer pemain. Keputusan ini memperbarui status booking dan memberi notifikasi kepada pemain.
+
+### Admin
+
+1. Masuk sebagai admin untuk melihat ringkasan aktivitas.
+2. Tinjau venue yang menunggu persetujuan dan setujui atau tolak pengajuan.
+3. Kelola status akun pengguna dan moderasi posting Open Sparring sesuai kebutuhan.
+
+### Mencoba alur demo
+
+Gunakan tombol **Demo Pemain**, **Demo Pemilik Venue**, dan **Demo Admin** untuk berpindah peran tanpa login ulang. Tombol ini hanya tersedia pada lingkungan `local` atau `testing`. Untuk mencoba alur pembayaran, unggah file JPG/PNG sungguhan berukuran maksimal 2 MB; sebagian data pembayaran seed dapat merujuk ke file bukti contoh yang tidak tersedia.
+
 ## Fitur
 
 - **Publik:** daftar dan detail venue, filter olahraga/kota, jadwal slot, dan daftar Open Sparring.
