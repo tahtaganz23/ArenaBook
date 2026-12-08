@@ -1,4 +1,5 @@
 @php
+    $isCinematicHome = request()->routeIs('home');
     $isStandaloneAuth = request()->routeIs('login', 'register', 'password.*');
     $shouldOpenAuthModal = ! $isStandaloneAuth && auth()->guest() && (session('auth_tab') || $errors->any());
     $initialAuthTab = session('auth_tab') ?: ($errors->has('name') || $errors->has('role') ? 'register' : 'login');
@@ -25,7 +26,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body
-    class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-emerald-600 selection:text-white"
+    class="{{ $isCinematicHome ? 'min-h-screen flex flex-col bg-black text-white antialiased selection:bg-white selection:text-black home-cinematic' : 'min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-emerald-600 selection:text-white' }}"
     x-data="{
         authModalOpen: @js($shouldOpenAuthModal),
         authTab: @js($initialAuthTab),
