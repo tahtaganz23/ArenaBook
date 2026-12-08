@@ -27,11 +27,16 @@
 - [x] Verify owner-only route access and management flows with feature tests.
 - [x] Validate with `php artisan test`, `npm run typecheck`, `npm run build`, and Pint.
 
-**Checkpoint:** Stage 2 implementation is ready for a separate commit. Stage 3 remains pending.
+**Checkpoint:** Stage 2 completed before the Admin phase began.
 
 ## Stage 3: Admin Role
 
-1. Redesign admin dashboard.
-2. Add React pages for user moderation, venue approval, and sparring moderation.
-3. Verify admin Policies and route isolation.
-4. Run final role, UI, build, and test validation.
+- [x] Redesign the admin overview, venue approval, user management, and sparring moderation screens.
+- [x] Connect search, pagination, status changes, and moderation to the existing Laravel routes.
+- [x] Keep validation, notifications, and authorization in the existing Form Requests, service, and role-protected routes.
+- [x] Send only selected data for the active tab; omit user credentials and fall back when a sparring team name is missing.
+- [x] Validate responsive layouts and the moderation view in the browser without submitting destructive actions.
+- [x] Verify owner/admin logos navigate from Inertia dashboards to the Blade homepage without an Inertia error.
+- [x] Run the PHP suite, TypeScript check, production build, and Pint.
+
+**Checkpoint:** Stage 3 implementation is ready for a separate commit.

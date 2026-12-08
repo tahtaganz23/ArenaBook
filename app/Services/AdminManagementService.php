@@ -79,7 +79,10 @@ class AdminManagementService
             $locked->update(['status' => Sparring::STATUS_CANCELLED]);
             $locked->load(['creator', 'requests.user']);
 
-            $message = "Postingan Open Sparring {$locked->team_name} dibatalkan oleh admin. Alasan: ".trim($reason);
+            $teamName = filled($locked->team_name)
+                ? $locked->team_name
+                : ($locked->creator?->name ? "Tim {$locked->creator->name}" : 'Tim tanpa nama');
+            $message = "Postingan Open Sparring {$teamName} dibatalkan oleh admin. Alasan: ".trim($reason);
             $participants = collect([$locked->creator])
                 ->merge($locked->requests->where('status', SparringRequest::STATUS_ACCEPTED)->pluck('user'))
                 ->filter()

@@ -344,7 +344,7 @@ class ManagementDashboardsTest extends TestCase
         $sparring = Sparring::create([
             'booking_id' => $booking->id,
             'creator_id' => $player->id,
-            'team_name' => 'Tim Arena',
+            'team_name' => null,
             'sport_id' => $setup['sport']->id,
             'level' => 'menengah',
             'players_needed' => 5,
@@ -355,16 +355,43 @@ class ManagementDashboardsTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Ringkasan Platform');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/Dashboard')
+                ->where('tab', 'stats')
+                ->where('stats.pending_venues', 1)
+                ->has('pendingVenues', 1));
         $this->get(route('admin.dashboard', ['tab' => 'venues']))
             ->assertOk()
-            ->assertSee('Persetujuan Venue');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/Dashboard')
+                ->where('tab', 'venues')
+                ->has('venues', 1)
+                ->where('venues.0.name', 'Arena Utama')
+                ->where('venuesPagination.total', 1));
         $this->get(route('admin.dashboard', ['tab' => 'users']))
             ->assertOk()
-            ->assertSee($player->email);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/Dashboard')
+                ->where('tab', 'users')
+                ->has('users', 3)
+                ->where('usersPagination.total', 3)
+                ->missing('users.0.password')
+                ->missing('users.0.remember_token'));
+        $this->get(route('admin.dashboard', ['tab' => 'users', 'q' => $player->email]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/Dashboard')
+                ->where('search', $player->email)
+                ->has('users', 1)
+                ->where('users.0.email', $player->email));
         $this->get(route('admin.dashboard', ['tab' => 'sparrings']))
             ->assertOk()
-            ->assertSee('Tim Arena');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/Dashboard')
+                ->where('tab', 'sparrings')
+                ->has('sparrings', 1)
+                ->where('sparrings.0.team_name', "Tim {$player->name}")
+                ->where('sparrings.0.can_moderate', true));
 
         $this->put(route('admin.venues.status', $setup['venue']), ['status' => Venue::STATUS_APPROVED])
             ->assertRedirect(route('admin.dashboard', ['tab' => 'venues']));
@@ -381,6 +408,9 @@ class ManagementDashboardsTest extends TestCase
         Notification::assertSentTo($player, ArenaNotification::class);
 
         $this->put(route('admin.users.status', $admin), ['is_active' => '0'])->assertForbidden();
+        $this->actingAs($player)
+            ->get(route('admin.dashboard'))
+            ->assertForbidden();
     }
 
     public function test_scheduled_lifecycle_expires_and_completes_bookings_and_closes_sparrings(): void

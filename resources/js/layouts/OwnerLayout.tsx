@@ -1,4 +1,3 @@
-import { Link } from '@inertiajs/react';
 import { Building2, CalendarClock, ChartNoAxesCombined, CircleDollarSign, LogOut } from 'lucide-react';
 import { PropsWithChildren } from 'react';
 import { route } from 'ziggy-js';
@@ -22,10 +21,10 @@ export default function OwnerLayout({ name, tab, paymentCount, onTabChange, chil
         <div className="min-h-screen bg-[#f4f7f5] text-[#17211b]">
             <header className="sticky top-0 z-30 border-b border-[#dfe6e1] bg-white/95 backdrop-blur-xl">
                 <div className="mx-auto flex h-16 max-w-[1500px] items-center justify-between px-4 sm:px-6 lg:px-8">
-                    <Link href="/" className="flex items-center gap-2.5">
+                    <a href="/" className="flex items-center gap-2.5">
                         <span className="grid size-9 place-items-center rounded-xl bg-[#16734c] text-sm font-extrabold text-white">AB</span>
                         <span className="font-[Manrope] text-lg font-extrabold tracking-tight">ArenaBook</span>
-                    </Link>
+                    </a>
                     <div className="flex items-center gap-3">
                         <div className="hidden text-right sm:block">
                             <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#89968e]">Pemilik Venue</p>
