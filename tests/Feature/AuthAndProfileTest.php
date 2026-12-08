@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AuthAndProfileTest extends TestCase
@@ -16,8 +17,12 @@ class AuthAndProfileTest extends TestCase
     public function test_auth_and_home_pages_render_successfully(): void
     {
         $this->get(route('home'))->assertStatus(200)->assertSee('ArenaBook');
-        $this->get(route('login'))->assertStatus(200)->assertSee('Masuk ke ArenaBook');
-        $this->get(route('register'))->assertStatus(200)->assertSee('Daftar Akun Baru');
+        $this->get(route('login'))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page->component('auth/Login'));
+        $this->get(route('register'))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page->component('auth/Register'));
         $this->get(route('password.request'))->assertStatus(200)->assertSee('Reset Kata Sandi');
     }
 

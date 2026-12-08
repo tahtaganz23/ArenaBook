@@ -11,6 +11,7 @@ use App\Models\Sport;
 use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class PublicAndBookingTest extends TestCase
@@ -82,7 +83,10 @@ class PublicAndBookingTest extends TestCase
 
         $this->get(route('venues.index', ['sport' => 'futsal', 'city' => 'Pekanbaru']))
             ->assertStatus(200)
-            ->assertSee('Gelora Urban Hub');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('venues/Index')
+                ->has('venues')
+                ->where('venues.0.name', 'Gelora Urban Hub'));
 
         $this->get(route('venues.index', ['sport' => 'badminton']))
             ->assertStatus(200)
@@ -90,8 +94,10 @@ class PublicAndBookingTest extends TestCase
 
         $this->get(route('venues.show', $data['venue']))
             ->assertStatus(200)
-            ->assertSee('Kalender Ketersediaan Slot')
-            ->assertSee('Lapangan Futsal A');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('venues/Show')
+                ->where('venue.name', 'Gelora Urban Hub')
+                ->where('courts.0.name', 'Lapangan Futsal A'));
 
         $this->get(route('venues.show', $pendingVenue))
             ->assertStatus(404);

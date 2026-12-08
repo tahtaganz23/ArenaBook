@@ -15,12 +15,14 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class AuthController extends Controller
 {
-    public function showLogin(): View
+    public function showLogin(): Response
     {
-        return view('auth.login');
+        return Inertia::render('auth/Login');
     }
 
     public function login(LoginRequest $request): RedirectResponse
@@ -54,9 +56,9 @@ class AuthController extends Controller
             ->with('success', "Selamat datang kembali, {$user->name}.");
     }
 
-    public function showRegister(): View
+    public function showRegister(): Response
     {
-        return view('auth.register');
+        return Inertia::render('auth/Register');
     }
 
     public function register(RegisterRequest $request): RedirectResponse

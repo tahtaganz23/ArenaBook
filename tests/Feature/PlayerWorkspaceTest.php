@@ -14,6 +14,7 @@ use App\Notifications\ArenaNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class PlayerWorkspaceTest extends TestCase
@@ -80,10 +81,10 @@ class PlayerWorkspaceTest extends TestCase
         $this->actingAs($arena['player'])
             ->get(route('player.workspace'))
             ->assertOk()
-            ->assertSee('Aktivitas Pemain')
-            ->assertSee($booking->code)
-            ->assertSee('Unggah Bukti Bayar')
-            ->assertSee('Bukti Booking');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('player/Workspace')
+                ->has('bookings', 2)
+                ->where('bookings.1.code', $booking->code));
 
         $this->actingAs($arena['player'])
             ->get(route('bookings.receipt', $confirmedBooking))

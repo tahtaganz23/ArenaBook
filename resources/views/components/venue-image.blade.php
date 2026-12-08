@@ -18,7 +18,9 @@
 
     <div
         x-show="failed"
-        {{ $src ? 'x-cloak' : '' }}
+        @if ($src)
+            x-cloak
+        @endif
         role="img"
         aria-label="{{ $alt }}"
         {{ $attributes->merge(['class' => 'w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900 text-slate-200 p-4']) }}

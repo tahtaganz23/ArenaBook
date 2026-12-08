@@ -11,11 +11,12 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class VenueController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $sport = $request->string('sport')->toString() ?: 'all';
         $city = $request->string('city')->toString() ?: 'all';
@@ -42,19 +43,61 @@ class VenueController extends Controller
 
         $sports = Sport::orderBy('id')->get();
         $cities = Venue::approved()->select('city')->distinct()->orderBy('city')->pluck('city');
+        $venueItems = $venues->getCollection()->map(function (Venue $venue) use ($sport): array {
+            $activeCourts = $venue->courts;
+            $relevantCourts = $sport === 'all'
+                ? $activeCourts
+                : $activeCourts->filter(fn ($court) => $court->sport?->slug === $sport);
 
-        return view('public.venues.index', compact(
-            'venues',
-            'sports',
-            'cities',
-            'sport',
-            'city',
-            'maxPrice',
-            'query',
-        ));
+            $minimumPrice = $relevantCourts->min('price_per_hour') ?? $activeCourts->min('price_per_hour') ?? 0;
+            $peakPrice = $relevantCourts
+                ->map(fn ($court) => $court->peak_price ?: $court->price_per_hour)
+                ->max() ?? $activeCourts
+                ->map(fn ($court) => $court->peak_price ?: $court->price_per_hour)
+                ->max() ?? 0;
+
+            return [
+                'id' => $venue->id,
+                'name' => $venue->name,
+                'slug' => $venue->slug,
+                'address' => $venue->address,
+                'city' => $venue->city,
+                'photo_url' => $venue->photo_url,
+                'facilities' => array_slice(is_array($venue->facilities) ? $venue->facilities : [], 0, 4),
+                'sports' => $activeCourts->pluck('sport.name')->filter()->unique()->values()->all(),
+                'court_count' => $activeCourts->count(),
+                'minimum_price' => (int) $minimumPrice,
+                'peak_price' => (int) $peakPrice,
+                'rating' => $venue->reviews_count > 0 ? round((float) $venue->reviews_avg_rating, 1) : null,
+                'review_count' => (int) $venue->reviews_count,
+            ];
+        })->values();
+
+        return Inertia::render('venues/Index', [
+            'venues' => $venueItems,
+            'pagination' => [
+                'current_page' => $venues->currentPage(),
+                'last_page' => $venues->lastPage(),
+                'per_page' => $venues->perPage(),
+                'total' => $venues->total(),
+                'from' => $venues->firstItem(),
+                'to' => $venues->lastItem(),
+            ],
+            'sports' => $sports->map(fn (Sport $item): array => [
+                'slug' => $item->slug,
+                'name' => $item->name,
+            ])->values(),
+            'cities' => $cities->values(),
+            'filters' => [
+                'sport' => $sport,
+                'city' => $city,
+                'max_price' => $maxPrice,
+                'q' => $query,
+            ],
+        ]);
     }
 
-    public function show(Request $request, Venue $venue, BookingService $bookingService): View
+    public function show(Request $request, Venue $venue, BookingService $bookingService): Response
     {
         $user = $request->user();
         $canPreview = $venue->isApproved() || ($user && ($user->isAdmin() || $user->id === $venue->owner_id));
@@ -103,16 +146,33 @@ class VenueController extends Controller
             'peak_price' => $c->peak_price,
         ])->values()->all();
 
-        return view('public.venues.show', compact(
-            'venue',
-            'courts',
-            'courtsPayload',
-            'selectedCourt',
-            'selectedDate',
-            'dateChoices',
-            'initialSlots',
-            'dayHours',
-        ));
+        return Inertia::render('venues/Show', [
+            'venue' => [
+                'id' => $venue->id,
+                'name' => $venue->name,
+                'slug' => $venue->slug,
+                'address' => $venue->address,
+                'city' => $venue->city,
+                'description' => $venue->description,
+                'facilities' => is_array($venue->facilities) ? $venue->facilities : [],
+                'photo_url' => $venue->photo_url,
+                'rating' => $venue->reviews_count > 0 ? round((float) $venue->reviews_avg_rating, 1) : null,
+                'review_count' => (int) $venue->reviews_count,
+                'reviews' => $venue->reviews->map(fn ($review): array => [
+                    'id' => $review->id,
+                    'rating' => $review->rating,
+                    'comment' => $review->comment,
+                    'created_at' => $review->created_at?->toIso8601String(),
+                    'user_name' => $review->user?->name,
+                ])->values(),
+            ],
+            'courts' => $courtsPayload,
+            'selectedCourtId' => $selectedCourt?->id,
+            'selectedDate' => $selectedDate,
+            'dateChoices' => $dateChoices,
+            'initialSlots' => $initialSlots,
+            'dayHours' => $dayHours,
+        ]);
     }
 
     public function slots(Request $request, Venue $venue, BookingService $bookingService): JsonResponse
