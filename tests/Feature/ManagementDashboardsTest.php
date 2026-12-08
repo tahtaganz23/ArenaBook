@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ManagementDashboardsTest extends TestCase
@@ -77,18 +78,27 @@ class ManagementDashboardsTest extends TestCase
         $this->actingAs($owner)
             ->get(route('owner.dashboard', ['tab' => 'overview']))
             ->assertOk()
-            ->assertSee('Dasbor Pendapatan')
-            ->assertSee('Performa per Lapangan');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('owner/Dashboard')
+                ->where('tab', 'overview')
+                ->has('metrics')
+                ->has('dailyRevenue', 30)
+                ->has('courtPerformance', 1));
 
         $this->get(route('owner.dashboard', ['tab' => 'schedule']))
             ->assertOk()
-            ->assertSee('Jam Operasional')
-            ->assertSee('Blokir Slot Manual');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('owner/Dashboard')
+                ->where('tab', 'schedule')
+                ->where('venues.0.operating_hours.0.open_time', '08:00'));
 
         $this->get(route('owner.dashboard', ['tab' => 'venues']))
             ->assertOk()
-            ->assertSee('Kelola Venue &amp; Lapangan', false)
-            ->assertSee('Lapangan A');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('owner/Dashboard')
+                ->where('tab', 'venues')
+                ->where('venues.0.courts.0.name', 'Lapangan A')
+                ->missing('venues.0.owner_id'));
 
         $this->actingAs($this->user(User::ROLE_PLAYER))
             ->get(route('owner.dashboard'))
@@ -276,8 +286,10 @@ class ManagementDashboardsTest extends TestCase
 
         $this->get(route('owner.dashboard', ['tab' => 'payments']))
             ->assertOk()
-            ->assertSee('Bukti transfer belum tersedia')
-            ->assertDontSee('Verifikasi &amp; Konfirmasi', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('owner/Dashboard')
+                ->where('payments.0.proof_url', null)
+                ->missing('payments.0.proof_path'));
 
         $this->post(route('owner.payments.decide', $rejectedBooking), ['decision' => 'verified'])
             ->assertSessionHasErrors('decision');

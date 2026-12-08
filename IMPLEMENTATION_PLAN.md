@@ -20,10 +20,14 @@
 
 ## Stage 2: Venue Owner Role
 
-1. Redesign owner dashboard and venue management.
-2. Add React pages for court, operating-hour, slot-block, and payment verification flows.
-3. Verify owner Policies and owner-only route middleware.
-4. Commit and validate owner module separately.
+- [x] Redesign owner dashboard and venue management.
+- [x] Add React flows for court, operating-hour, slot-block, and payment verification.
+- [x] Keep mutations on Laravel routes, Form Requests, services, and owner policies.
+- [x] Add period-based metrics and a daily revenue chart without exposing payment file paths.
+- [x] Verify owner-only route access and management flows with feature tests.
+- [x] Validate with `php artisan test`, `npm run typecheck`, `npm run build`, and Pint.
+
+**Checkpoint:** Stage 2 implementation is ready for a separate commit. Stage 3 remains pending.
 
 ## Stage 3: Admin Role
 
